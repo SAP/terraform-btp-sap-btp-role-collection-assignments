@@ -35,7 +35,7 @@ jobs:
           terraform_wrapper: false
 
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -lockfile=readonly
 
       - name: Terraform Validate
         run: terraform validate

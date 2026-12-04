@@ -102,6 +102,14 @@ module "role_collection_assignment" {
 
 Each assignment entry supports an optional `origin_id` that overrides `default_origin_id` for that specific entry. If neither is set, the module's validation will fail, ensuring that every assignment has a defined identity provider origin.
 
+### Provider dependency locking
+
+The repository and runnable examples include `.terraform.lock.hcl` files that record the selected provider version and checksums for macOS, Linux, and Windows on AMD64 and ARM64. CI uses `terraform init -lockfile=readonly` to enforce the committed selection and checksums. See [Updating provider lock files](CONTRIBUTING.md#updating-provider-lock-files) for the update procedure.
+
+When you consume this module, Terraform uses **your root configuration's lock file**, not this module's lock file. Generate and commit your own `.terraform.lock.hcl`, include checksums for your execution platforms, and use `terraform init -lockfile=readonly` in CI. The provider range in `versions.tf` declares compatibility; your root lock file determines the selected version.
+
+Terraform verifies registry provider packages against published checksums even on the first installation. A committed lock file additionally lets subsequent installations verify against previously recorded checksums and prevents unreviewed provider version changes. It does not establish that a provider release is safe; review provider updates and their provenance before accepting new checksums.
+
 ## Examples
 
 - [Role collection assignment by group](examples/role-collection-assignment-by-group)
@@ -139,7 +147,7 @@ Copyright 2026 SAP SE or an SAP affiliate company and `terraform-btp-sap-btp-rol
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_btp"></a> [btp](#provider\_btp) | >= 1.22.0, < 2.0.0 |
+| <a name="provider_btp"></a> [btp](#provider\_btp) | 1.22.0 |
 
 ## Modules
 

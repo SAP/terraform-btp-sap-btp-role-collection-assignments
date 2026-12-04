@@ -32,6 +32,32 @@ The following rule governs code contributions:
 * Due to legal reasons, contributors will be asked to accept a Developer Certificate of Origin (DCO) when they create the first pull request to this project. This happens in an automated fashion during the submission process. SAP uses [the standard DCO text of the Linux Foundation](https://developercertificate.org/).
 * Contributions must follow our [guidelines on AI-generated code](https://github.com/SAP/.github/blob/main/CONTRIBUTING_USING_GENAI.md) in case you are using such tools.
 
+## Updating provider lock files
+
+Keep the root and both example `.terraform.lock.hcl` files in version control. Normal initialization, including CI, should use `terraform init -lockfile=readonly`.
+
+For an intentional provider upgrade, review the release and its provenance, then run the following from the repository root. `init -upgrade` selects the newest version allowed by each configuration; `providers lock` records checksums for macOS, Linux, and Windows on both AMD64 and ARM64:
+
+```bash
+for directory in . examples/role-collection-assignment-by-group examples/role-collection-assignment-by-user; do
+  terraform -chdir="$directory" init -upgrade || exit 1
+  terraform -chdir="$directory" providers lock \
+    -platform=darwin_amd64 \
+    -platform=darwin_arm64 \
+    -platform=linux_amd64 \
+    -platform=linux_arm64 \
+    -platform=windows_amd64 \
+    -platform=windows_arm64 || exit 1
+done
+
+terraform init -lockfile=readonly
+terraform validate
+terraform test
+terraform-docs --config .terraform-docs.yml --output-file README.md .
+```
+
+Review and commit all three lock files and any generated documentation changes together. Do not use `init -upgrade` during routine CI runs.
+
 ## Issues and Planning
 
 * We use GitHub issues to track bugs and enhancement requests.

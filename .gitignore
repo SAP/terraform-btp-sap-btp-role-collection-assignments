@@ -47,8 +47,6 @@ terraform.rc
 
 playground/**
 
-.terraform.lock.hcl
-
 TEST
 
 # Agent specific files

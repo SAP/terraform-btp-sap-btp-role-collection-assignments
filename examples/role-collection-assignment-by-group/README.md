@@ -53,7 +53,7 @@ module "rc_assignment" {
 3. Initialize, plan, and apply:
 
    ```bash
-   terraform init
+   terraform init -lockfile=readonly
    terraform plan
    terraform apply
    ```
