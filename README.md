@@ -32,6 +32,20 @@ This module eliminates that boilerplate. You provide a list of role collections,
 
 ## Usage
 
+### Authentication and security
+
+This module uses the SAP BTP provider configured by the calling root module and supports all authentication mechanisms offered by that provider. It does not require `BTP_USERNAME`/`BTP_PASSWORD` or implement its own authentication. See the [provider authentication documentation](https://registry.terraform.io/providers/SAP/btp/latest/docs#authentication) for configuration and prerequisites for your selected provider version.
+
+**Automation and CI/CD should use the provider's more secure authentication options instead of a long-lived user password:**
+
+- Prefer short-lived JWT bearer assertions with a trusted custom identity provider, supplied at runtime through `BTP_ASSERTION`. Configure the identity provider's trust for the intended automation workload.
+- Alternatively, use X.509 authentication with SAP Cloud Identity Services and the provider's `tls_client_certificate`, `tls_client_key`, and `tls_idp_url` settings. Protect the private key, use limited certificate lifetimes, and automate certificate renewal and rotation.
+- For local testing and interactive desktop use, use the provider's [Single Sign-On support](https://registry.terraform.io/providers/SAP/btp/latest/docs#single-sign-on) (`BTP_ENABLE_SSO=true`) with MFA enforced by your identity provider. This SSO flow is not intended for CI/CD. The provider's username/password flow does not support MFA.
+
+The executing identity requires the `Subaccount Administrator` role collection in the target subaccount to manage role collection assignments. This authorization requirement comes from SAP BTP and is enforced by the platform. Use a dedicated automation identity and limit its access to the subaccounts it needs to manage. A compromised identity with assignment permissions can make unauthorized grants within that scope, regardless of whether the attacker uses Terraform or calls SAP BTP directly.
+
+Keep passwords, tokens, and private keys out of source control and committed `.tfvars` files. Supply them at runtime from a protected CI secret store or secret manager, restrict access to runners and logs, and rotate or revoke credentials according to your organization's policy and immediately on suspected exposure. Environment variables are a delivery mechanism, not protection against a compromised runner. Review planned role collection grants before applying and monitor authorization changes through SAP BTP audit logs.
+
 ### Assign role collections to groups
 
 ```terraform

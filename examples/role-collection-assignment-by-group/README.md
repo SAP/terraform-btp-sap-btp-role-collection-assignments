@@ -36,13 +36,21 @@ module "rc_assignment" {
 - Terraform >= 1.14
 - SAP BTP provider >= 1.22.0
 - A valid SAP BTP globalaccount and subaccount
-- SAP BTP credentials configured via environment variables or provider arguments
+- SAP BTP provider authentication configured as described in [Authentication and security](../../README.md#authentication-and-security). For automation, use short-lived JWT bearer assertions or managed X.509 certificates instead of long-lived user passwords.
 
 ## Running This Example
 
-1. Provide a `terraform.tfvars` file with your own values for `globalaccount_subdomain`, `idp`, and `subaccount_id`.
+1. For local testing in a desktop environment, enable the provider's browser-based SSO login and complete authentication through your identity provider, including MFA where enforced:
 
-2. Initialize, plan, and apply:
+   ```bash
+   export BTP_ENABLE_SSO=true
+   ```
+
+   SSO is not intended for containers or CI/CD; use the automation authentication options linked above for those environments.
+
+2. Provide a `terraform.tfvars` file with your own values for `globalaccount_subdomain`, `idp`, and `subaccount_id`.
+
+3. Initialize, plan, and apply:
 
    ```bash
    terraform init
