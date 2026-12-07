@@ -128,7 +128,15 @@ module "role_collection_assignment" {
 
 ### Origin handling
 
-Each assignment entry supports an optional `origin_id` that overrides `default_origin_id` for that specific entry. If neither is set, the module's validation will fail, ensuring that every assignment has a defined identity provider origin.
+Each assignment entry supports an optional `origin_id` that overrides `default_origin_id` for that specific entry. A null or empty-string `origin_id` falls back to `default_origin_id`. Each resulting assignment must resolve to a non-empty origin.
+
+### Assignment input validation
+
+The module rejects null or empty role collection, group, and user names in resulting assignments and reports unusable origin fallbacks before resource creation. These inputs already failed in the module or provider. Subaccount ID validation remains delegated to the provider and BTP API. Names may contain spaces, punctuation, and Unicode, and usernames need not be email addresses. Whitespace-only names and origins remain accepted by the module for compatibility; operators should verify that they are intentional. Values are passed through unchanged; validation does not trim, lowercase, or otherwise rewrite identities. Existing resource addresses, origin fallback behavior, and empty per-entry user/group lists are preserved. An unused default origin is not validated.
+
+These checks catch malformed inputs, not incorrect identities. They do not verify that a subaccount, role collection, origin, user, or group exists or belongs to the intended owner. Before applying, verify the complete subaccount, role collection, origin, and principal mapping against your authoritative BTP and IdP configuration. Use approved mappings in the calling configuration or deployment policy where available. Restrict who can create groups, change membership, or issue matching identity claims in the trusted IdP, and remove stale mappings before reusing identity names. Creating a matching group in an unrelated IdP does not grant access through the configured origin.
+
+An accepted name-based mapping can still grant unintended access if a matching identity claim is later issued by the trusted IdP. String validation and one-time existence checks cannot prevent that lifecycle risk; BTP authorization and trusted-IdP controls remain the enforcement boundaries.
 
 ### Provider dependency locking
 
