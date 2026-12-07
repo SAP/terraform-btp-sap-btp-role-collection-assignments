@@ -13,9 +13,6 @@ on:
       - ready_for_review
   workflow_dispatch:
   workflow_call:
-    secrets:
-      SONAR_TOKEN:
-        required: true
 
 permissions:
   contents: read
@@ -45,6 +42,7 @@ jobs:
   sonarcloud:
     runs-on: ubuntu-latest
     needs: terraform-test
+    # SONAR_TOKEN is supplied by this environment, not by workflow callers.
     environment:
       name: btp
     steps:
