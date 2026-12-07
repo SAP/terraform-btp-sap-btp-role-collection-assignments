@@ -46,6 +46,34 @@ The executing identity requires the `Subaccount Administrator` role collection i
 
 Keep passwords, tokens, and private keys out of source control and committed `.tfvars` files. Supply them at runtime from a protected CI secret store or secret manager, restrict access to runners and logs, and rotate or revoke credentials according to your organization's policy and immediately on suspected exposure. Environment variables are a delivery mechanism, not protection against a compromised runner. Review planned role collection grants before applying and monitor authorization changes through SAP BTP audit logs.
 
+### Assignment data, state, and CI logs
+
+Treat assignment data as confidential: Terraform state contains usernames (often email addresses), group names, role collection names, and identity provider origins. Together these identify who holds which permissions, including administrator roles. Plans and apply logs can expose the same information. The module's `for_each` resource addresses also contain assignee names with character substitutions; these substitutions provide no meaningful confidentiality. The `assignments_by_user_keys` and `assignments_by_group_keys` outputs expose these addresses' keys. Child-module outputs are printed when re-exported by a root module, as both runnable examples do.
+
+The module currently does not mark its assignment inputs or key outputs sensitive. Its existing input format, resource addresses, and output sensitivity are retained for compatibility. Marking the entire assignment input sensitive would make the derived `for_each` keys invalid. Changing to opaque keys requires a planned state migration to avoid destroying and recreating assignments; marking existing module outputs sensitive can require callers to update their root outputs.
+
+Consumers can omit identifying root outputs or mark them sensitive to suppress their normal CLI display. For example, in a root configuration using the module name shown below:
+
+```terraform
+output "assignments_by_user_keys" {
+  description = "Assignment keys; restricted to authorized operators."
+  value       = module.role_collection_assignment.assignments_by_user_keys
+  sensitive   = true
+}
+```
+
+This only hides that output in normal CLI summaries. It does not hide usernames in resource attributes or instance addresses. Terraform's `sensitive` flag does not encrypt or remove data from state or saved plans. JSON exports and explicitly querying a sensitive output by name can reveal its value. See [Terraform sensitive data guidance](https://developer.hashicorp.com/terraform/language/manage-sensitive-data).
+
+Configure protection in the **calling root configuration and its execution environment**; this reusable module does not select or secure a backend:
+
+- For shared or production use, configure a remote backend with encryption at rest and TLS in transit. Restrict state reads to identities authorized to see the assignment inventory, and state writes to trusted deployment and recovery operators. Scope access by environment and subaccount; encryption alone does not restrict authorized readers.
+- Enable backend-supported locking, versioning or backups, and audit logging for state access and changes. Protect historical snapshots with the same access controls and retention policy, and test recovery. Locking prevents concurrent writes; it does not prevent an authorized writer from tampering with state.
+- Restrict CI runners, logs, plan artifacts, and pull-request plan comments to the same authorized audience. Avoid publishing plans to public logs or broadly accessible artifacts. Limit retention and avoid debug logging during normal runs. Masking literal email addresses alone misses their transformed forms in resource addresses.
+- Keep real assignment inputs, local state and backups, saved plans, and JSON exports out of source control. Use protected runtime inputs and storage; `.gitignore` is only an accidental-commit safeguard. Before using this module with real identities, verify who can read the backend, CI logs, and artifacts.
+- Review planned grants and revocations in a restricted environment and apply the reviewed saved plan through a protected deployment workflow. Monitor both backend writes and SAP BTP authorization audit events. State tampering does not itself change BTP grants, but can affect subsequent Terraform operations performed with an authorized provider identity.
+
+These controls also apply to local runs: secure the workstation and any local state, plan files, or terminal recordings. New controls do not remove data from existing logs, artifacts, backups, or repository history; review their access and retention separately.
+
 ### Assign role collections to groups
 
 ```terraform
@@ -100,7 +128,15 @@ module "role_collection_assignment" {
 
 ### Origin handling
 
-Each assignment entry supports an optional `origin_id` that overrides `default_origin_id` for that specific entry. If neither is set, the module's validation will fail, ensuring that every assignment has a defined identity provider origin.
+Each assignment entry supports an optional `origin_id` that overrides `default_origin_id` for that specific entry. A null or empty-string `origin_id` falls back to `default_origin_id`. Each resulting assignment must resolve to a non-empty origin.
+
+### Assignment input validation
+
+The module rejects null or empty role collection, group, and user names in resulting assignments and reports unusable origin fallbacks before resource creation. These inputs already failed in the module or provider. Subaccount ID validation remains delegated to the provider and BTP API. Names may contain spaces, punctuation, and Unicode, and usernames need not be email addresses. Whitespace-only names and origins remain accepted by the module for compatibility; operators should verify that they are intentional. Values are passed through unchanged; validation does not trim, lowercase, or otherwise rewrite identities. Existing resource addresses, origin fallback behavior, and empty per-entry user/group lists are preserved. An unused default origin is not validated.
+
+These checks catch malformed inputs, not incorrect identities. They do not verify that a subaccount, role collection, origin, user, or group exists or belongs to the intended owner. Before applying, verify the complete subaccount, role collection, origin, and principal mapping against your authoritative BTP and IdP configuration. Use approved mappings in the calling configuration or deployment policy where available. Restrict who can create groups, change membership, or issue matching identity claims in the trusted IdP, and remove stale mappings before reusing identity names. Creating a matching group in an unrelated IdP does not grant access through the configured origin.
+
+An accepted name-based mapping can still grant unintended access if a matching identity claim is later issued by the trusted IdP. String validation and one-time existence checks cannot prevent that lifecycle risk; BTP authorization and trusted-IdP controls remain the enforcement boundaries.
 
 ### Provider dependency locking
 

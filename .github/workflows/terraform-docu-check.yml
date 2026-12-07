@@ -41,8 +41,10 @@ jobs:
 
       - name: Install terraform-docs
         run: |
-          curl -Lo /tmp/terraform-docs.tar.gz \
-            https://github.com/terraform-docs/terraform-docs/releases/download/v0.23.0/terraform-docs-v0.23.0-Linux-amd64.tar.gz
+          curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/terraform-docs.tar.gz \
+            https://github.com/terraform-docs/terraform-docs/releases/download/v0.25.1/terraform-docs-v0.25.1-linux-amd64.tar.gz
+          # Update this pinned SHA256 together with the release version.
+          echo '246f1a3211c9dbbed4c4af82b856dbd40acda78816ac8cdb5203c2869b659c76  /tmp/terraform-docs.tar.gz' | sha256sum -c -
           tar -xzf /tmp/terraform-docs.tar.gz -C /usr/local/bin terraform-docs
           terraform-docs --version
 
