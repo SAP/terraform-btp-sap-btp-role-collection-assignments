@@ -4,6 +4,8 @@ This example demonstrates how to assign SAP BTP role collections to multiple gro
 
 It creates multiple role collection assignments across different groups, including an override of the default identity provider origin for a specific assignment.
 
+Before using real group names, follow [Assignment data, state, and CI logs](../../README.md#assignment-data-state-and-ci-logs). This example persists group-to-role mappings in state and exposes identifying keys through its `assignments_keys` root output and resource addresses. Restrict access to state, plans, and logs. Omitting the root output or marking it sensitive only suppresses that output's normal CLI display.
+
 ## Usage
 
 ```terraform
